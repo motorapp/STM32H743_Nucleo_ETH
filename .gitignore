@@ -1,0 +1,23 @@
+/.project
+
+# Backup files
+*.bak
+
+# Built file ignores
+O.*
+archive
+bin
+build
+html
+lib
+*.log
+
+# Terminal editor ignores
+*.swp
+*~
+
+# IDE ignores
+*.vscode
+
+# Core dumps
+core.*

@@ -1,0 +1,3 @@
+../Tasks/Src/button_task.c:18:6:HAL_GPIO_EXTI_Callback	3
+../Tasks/Src/button_task.c:33:6:getButtonState	1
+../Tasks/Src/button_task.c:40:6:ButtonTask	3
