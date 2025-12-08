@@ -1,5 +1,5 @@
 # STM32H743 Demo
-# LWIP with small webserver using server side events
+# FreeRTOS, LWIP with webserver using server side events
 
 STM32CubeMX 6.16  
 STM32CubeIDE 2.0.0  
