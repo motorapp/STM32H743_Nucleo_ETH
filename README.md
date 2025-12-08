@@ -9,7 +9,8 @@ RED LED = Heart beat
 YELLOW LED = Web control  
 GREEN LED = Board button control  
 
-Designed to support 4 simultaneous webClients.  Easily expanded.
+Designed to support 4 simultaneous webClients.  
+No polling.  Interrupt and event driven.
 
 https://github.com/user-attachments/assets/fa8fbe67-f230-47bb-b842-3d5050f6732e
 
