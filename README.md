@@ -9,6 +9,7 @@ RED LED = Heart beat
 YELLOW LED = Web control  
 GREEN LED = Board button control  
 
+Integrated webpage based on JavaScript and CSS.   
 Designed to support 4 simultaneous webClients.  
 No polling.  Interrupt and event driven.
 
