@@ -1,12 +1,11 @@
 #include "adc_task.h"
 #include "rtos_objects.h"
 #include "main.h"
-#include "cmsis_os.h" // Kept for osThreadId_t, but switching queue ops to native FreeRTOS
+#include "cmsis_os.h"
 #include "stm32h7xx_hal.h"
-#include "queue.h"    // Native FreeRTOS queue header
+#include "queue.h"
 
 // Definition of ADC conversions data table size
-// MUST be 2 for circular buffer half/full callbacks
 #define ADC_CONVERTED_DATA_BUFFER_SIZE   ((uint32_t) 1)
 
 // Use TIM structure defined in main.c
