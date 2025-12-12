@@ -174,6 +174,14 @@ SECTIONS
     . = ABSOLUTE(0x30040200);
     *(.Rx_PoolSection)  
   } >RAM_D2
+  
+  /* ADC DMA buffer */
+  .DMABufferSection :
+  {
+    . = ALIGN(32);
+    KEEP(*(DMABuffer))
+    . = ALIGN(32);
+  } >RAM_D3
 
   /* Remove information from the standard libraries */
   /DISCARD/ :

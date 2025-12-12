@@ -17,6 +17,8 @@ extern osMessageQueueId_t btnUpdateQueueHandle;
 extern osMessageQueueId_t heartBeatQueueHandle;
 // Queue for updating webClients
 extern osMessageQueueId_t updateWebClientsQueueHandle;
+// Queue for new adc measurements
+extern osMessageQueueId_t adcQueueHandle;
 
 // WebAPI mutex
 extern osMutexId_t webClientsMutex;

@@ -3,7 +3,10 @@
 #include "led_task.h"
 #include "webapi_task.h"
 #include "heartbeat_task.h"
+#include "adc_task.h"
 #include "cmsis_os.h"
+#include "FreeRTOS.h"
+#include "queue.h"
 
 // Queue we receive LED commands from
 osMessageQueueId_t ledQueueHandle;
@@ -13,6 +16,8 @@ osMessageQueueId_t btnUpdateQueueHandle;
 osMessageQueueId_t heartBeatQueueHandle;
 // Queue for updating webClients
 osMessageQueueId_t updateWebClientsQueueHandle;
+// Queue for new adc measurements
+osMessageQueueId_t adcQueueHandle;
 
 // WebClient mutex
 osMutexId_t webClientsMutex;
@@ -41,6 +46,9 @@ void RTOS_Objects_Init(void)
     // Queue for updating webClients
     updateWebClientsQueueHandle = osMessageQueueNew(5, sizeof(uint8_t), NULL);
 
+    // Queue for new adc measurements
+    adcQueueHandle = xQueueCreate(5, sizeof(uint16_t));
+
     /* Tasks */
     const osThreadAttr_t led_attr = { .name="LEDTask", .stack_size=512, .priority=osPriorityNormal };
     ledTaskHandle = osThreadNew(LEDTask, NULL, &led_attr);
@@ -51,6 +59,9 @@ void RTOS_Objects_Init(void)
     const osThreadAttr_t webapi_attr = { .name="WebAPITask", .stack_size=2048, .priority=osPriorityAboveNormal };
     webapiTaskHandle = osThreadNew(WebAPITask, NULL, &webapi_attr);
 
-    const osThreadAttr_t hb_attr = { .name="HeartbeatTask", .stack_size=256, .priority=osPriorityNormal };
-    heartbeatTaskHandle = osThreadNew(HeartbeatTask, NULL, &hb_attr);
+    const osThreadAttr_t hb_attr = { .name="ADCTask", .stack_size=512, .priority=osPriorityNormal };
+    ADCTaskHandle = osThreadNew(ADCTask, NULL, &hb_attr);
+
+    const osThreadAttr_t adc_attr = { .name="HeartbeatTask", .stack_size=256, .priority=osPriorityNormal };
+    heartbeatTaskHandle = osThreadNew(HeartbeatTask, NULL, &adc_attr);
 }

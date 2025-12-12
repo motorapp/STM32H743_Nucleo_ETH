@@ -1,2 +1,0 @@
-../Tasks/Src/led_task.c:16:9:getLEDCommandState	4	static
-../Tasks/Src/led_task.c:23:6:LEDTask	24	static

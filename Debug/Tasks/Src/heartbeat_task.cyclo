@@ -1,5 +1,0 @@
-../Tasks/Src/heartbeat_task.c:21:9:getHeartbeatEnable	1
-../Tasks/Src/heartbeat_task.c:29:5:setHeartbeatEnable	7
-../Tasks/Src/heartbeat_task.c:81:7:getHeartbeatPeriod	1
-../Tasks/Src/heartbeat_task.c:89:5:setHeartbeatPeriod	6
-../Tasks/Src/heartbeat_task.c:140:6:HeartbeatTask	3

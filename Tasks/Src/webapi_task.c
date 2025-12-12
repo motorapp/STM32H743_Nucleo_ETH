@@ -3,6 +3,7 @@
 #include "button_task.h"
 #include "led_task.h"
 #include "heartbeat_task.h"
+#include "adc_task.h"
 #include "lwip/netif.h"
 #include "lwip/dhcp.h"
 #include "lwip/inet.h"
@@ -101,6 +102,9 @@ static const char webpage_html[] =
 "    document.getElementById('heartbeatPeriodDisplay').textContent = data.HeartbeatPeriod.toFixed(2);"
 "    document.getElementById('heartbeatPeriodInput').value = data.HeartbeatPeriod.toFixed(2);"
 "  }"
+"  if (data.SysTemp !== undefined) {"
+"    document.getElementById('sysTemp').innerHTML = data.SysTemp.toFixed(1) + ' &deg;C';"
+"  }"
 "}"
 
 "async function startSSE(){"
@@ -185,13 +189,14 @@ static const char webpage_html[] =
 "<div class='main-content'>"
 
 "  <div class='section'>"
-"    <h2>LED / Button Status</h2>"
+"    <h2>System Status</h2>"
 "    <div class='item-row'><span class='status-label'><span id='greenLED' class='led green off'></span> Green LED:</span><span id='green' class='status-value'>0</span></div>"
 "    <div class='item-row'><span class='status-label'><span id='redLED' class='led red off'></span> Red LED: Heartbeat</span><span id='red' class='status-value'>0</span></div>"
 "    <div class='item-row'><span class='status-label'><span id='yellowLED' class='led yellow off'></span> Yellow LED:</span><span class='status-value-group'><button id='yellowBtn' class='toggle' onclick='toggleYellow()'>Turn On</button> <span id='yellow' class='status-value'>0</span></span></div>"
 "    <div class='item-row'><span class='status-label'><span id='heartbeatLED' class='led heartbeat off'></span> Heartbeat Enable:</span><span class='status-value-group'><button id='heartbeatBtn' class='toggle' onclick='toggleHeartbeat()'>Enable</button> <span id='heartbeatEnable' class='status-value'>1</span></span></div>"
 "    <div class='item-row'><span class='status-label'>Heartbeat Period 0.2-5 (s):</span><span class='status-value-group'><input id='heartbeatPeriodInput' type='number' step='0.01' min='0.2' max='5' placeholder='0.2–5' style='width:80px;' /><button id='heartbeatPeriodBtn' class='toggle' onclick='setHeartbeatPeriod()'>Set</button> <span id='heartbeatPeriodDisplay' class='status-value'>1.00</span></span></div>"
 "    <div class='item-row'><span class='status-label'><span id='buttonLED' class='led buttonLED off'></span> On-Board Button:</span><span id='button' class='status-value'>0</span></div>"
+"    <div class='item-row'><span class='status-label'>System Temperature:</span><span id='sysTemp' class='status-value'>--.- &deg;C</span></div>"
 "  </div>"
 
 "  <div class='section'>"
@@ -251,7 +256,7 @@ typedef struct {
 
     /* --- new fields for chunked HTTP send --- */
     const char *body;       // pointer to query message body being sent
-    char sseBody[100];      // sse message body being sent
+    char sseBody[128];      // sse message body being sent
     size_t bodyNumItems;    // body number of items to send
     size_t bodyAckItems;    // body number of items ack by receiver
     size_t bodySentItems;   // body number of items sent to receiver
@@ -260,13 +265,15 @@ typedef struct {
     size_t hdrNumItems;     // header number of items to send
     size_t hdrAckItems;     // header number of items ack by receiver
 
-    uint8_t greenLEDState;
-    uint8_t yellowLEDState;
-    uint8_t redLEDState;
-    uint8_t buttonState;
+    uint8_t greenLEDState;  // Green LED state
+    uint8_t yellowLEDState; // Yellow LED state
+    uint8_t redLEDState;    // Red LED state
+    uint8_t buttonState;    // Button state
 
-    float heartbeatPeriod;
-    uint8_t heartbeatEnable;
+    float heartbeatPeriod;  // Heart beat period in seconds
+    uint8_t heartbeatEnable;// Heart beat enable
+
+    float sysTemp;          // System temperature
 } web_client_t;
 
 static web_client_t webClients[MAX_CLIENT_CONNECTIONS];
@@ -591,9 +598,6 @@ static void process_post_body(web_client_t *client) {
         send_http_response(client, "HTTP/1.1 204 No Content", "text/plain", "");
         return;
     }
-
-
-
     send_http_response(client, "HTTP/1.1 400 Bad Request", "text/plain", "Bad Request\n");
 }
 
@@ -612,21 +616,25 @@ static err_t sse_sent_callback(void *arg, struct tcp_pcb *tpcb, u16_t len)
     err_t err;
     int chunk;
 
-    // --- Determine total bytes remaining to send ---
+    // Determine total bytes remaining to send
     uint32_t totalSent = client->hdrSentItems + client->bodySentItems;
     uint32_t totalSize = client->hdrNumItems + client->bodyNumItems;
     int remaining = totalSize - totalSent;
     if (remaining <= 0) {
-    	return ERR_OK; // nothing left to send
+        // nothing left to send
+    	return ERR_OK;
     }
 
-    // --- Determine how much we can write now ---
+    // Determine how much we can write now
     chunk = remaining;
     int sndbuf = tcp_sndbuf(tpcb);
     if (chunk > sndbuf) chunk = sndbuf;
-    if (chunk <= 0) return ERR_OK; // cannot send anything now
+    if (chunk <= 0) {
+        // cannot send anything now
+        return ERR_OK;
+    }
 
-    // --- Send header first if any remaining ---
+    // Send header first if any remaining
     if (client->hdrSentItems < client->hdrNumItems) {
         int hdrRemaining = client->hdrNumItems - client->hdrSentItems;
         int hdrChunk = (hdrRemaining < chunk) ? hdrRemaining : chunk;
@@ -640,7 +648,7 @@ static err_t sse_sent_callback(void *arg, struct tcp_pcb *tpcb, u16_t len)
         chunk -= hdrChunk;
     }
 
-    // --- Send body if there is remaining chunk space ---
+    // Send body if there is remaining chunk space
     if (chunk > 0 && client->bodySentItems < client->bodyNumItems) {
         int bodyRemaining = client->bodyNumItems - client->bodySentItems;
         int bodyChunk = (bodyRemaining < chunk) ? bodyRemaining : chunk;
@@ -720,6 +728,14 @@ void buildSSEMessage(web_client_t *client, uint8_t updateType)
                      "\"HeartbeatPeriod\":%.2f,", heartbeatPeriod);
         offset += n;
         client->heartbeatPeriod = heartbeatPeriod;
+    }
+
+    float sysTemp = getSystemTemperature();
+    if ((sysTemp != client->sysTemp) || (FULL_UPDATE == updateType)) {
+        n = snprintf(client->sseBody + offset, sizeof(client->sseBody) - offset,
+                     "\"SysTemp\":%.2f,", sysTemp);
+        offset += n;
+        client->sysTemp = sysTemp;
     }
 
     // Remove trailing comma if needed
@@ -843,8 +859,8 @@ static err_t recv_callback(void *arg, struct tcp_pcb *tpcb, struct pbuf *p, err_
             uint8_t greenLEDState = (cmdState & LED_GREEN_MASK) ? 1 : 0;
             uint8_t yellowLEDState = ((cmdState & LED_YELLOW_MASK) == LED_YELLOW_MASK) ? 1 : 0;
             uint8_t redLEDState = ((cmdState & LED_RED_MASK) == LED_RED_MASK) ? 1 : 0;
-            snprintf(body, sizeof(body), "{\"green\":%u,\"yellow\":%u,\"red\":%u,\"button\":%u,\"HeartbeatEnable\":%u,\"HeartbeatPeriod\":%.2f}\n",
-                     greenLEDState, yellowLEDState, redLEDState, getButtonState(), getHeartbeatEnable(), getHeartbeatPeriod());
+            snprintf(body, sizeof(body), "{\"green\":%u,\"yellow\":%u,\"red\":%u,\"button\":%u,\"HeartbeatEnable\":%u,\"HeartbeatPeriod\":%.2f,\"SysTemp\":%.2f}\n",
+                     greenLEDState, yellowLEDState, redLEDState, getButtonState(), getHeartbeatEnable(), getHeartbeatPeriod(), getSystemTemperature());
             send_http_response(client, "HTTP/1.1 200 OK", "application/json", body);
         }
         else if(strncmp(client->post_buf, "GET /NetworkInfo", 10) == 0) {

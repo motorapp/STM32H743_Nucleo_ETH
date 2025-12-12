@@ -144,7 +144,7 @@ void HeartbeatTask(void *argument)
 
     for (;;) {
         // Wait for heartbeat event from TIM7
-        if (osMessageQueueGet(heartBeatQueueHandle, &notify, NULL, osWaitForever) == osOK) {
+        if (xQueueReceive(heartBeatQueueHandle, &notify, portMAX_DELAY) == pdPASS) {
             // Compete with setHeartbeatEnable
             if (osMutexAcquire(heartBeatMutex, osWaitForever) == osOK) {
                 cmdState = getLEDCommandState();

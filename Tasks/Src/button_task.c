@@ -42,7 +42,7 @@ void ButtonTask(void *argument)
     uint8_t notify = 1;
     for (;;) {
         // Wait for button state change
-        if (osMessageQueueGet(btnUpdateQueueHandle, &notify, NULL, osWaitForever) == osOK) {
+        if (xQueueReceive(btnUpdateQueueHandle, &notify, portMAX_DELAY) == pdPASS) {
             // Read hardware state *after* notification
             g_buttonState = (bool)BSP_PB_GetState(BUTTON_USER);
             // Get LED command state

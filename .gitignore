@@ -8,9 +8,12 @@ O.*
 archive
 bin
 build
+Debug
 html
 lib
 *.log
+*.o
+*.d
 
 # Terminal editor ignores
 *.swp

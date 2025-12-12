@@ -1,3 +1,0 @@
-../Tasks/Src/button_task.c:18:6:HAL_GPIO_EXTI_Callback	24	static,ignoring_inline_asm
-../Tasks/Src/button_task.c:33:6:getButtonState	4	static
-../Tasks/Src/button_task.c:40:6:ButtonTask	24	static
