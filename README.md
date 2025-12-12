@@ -13,7 +13,7 @@ Integrated webpage based on JavaScript and CSS.
 Designed to support 4 simultaneous webClients.  
 No polling.  Interrupt and event driven.
 
-https://github.com/user-attachments/assets/fa8fbe67-f230-47bb-b842-3d5050f6732e
+https://github.com/user-attachments/assets/b82826b3-8c84-4708-972e-d065701aa1cf
 
 The following endpoints are supported:  
 /SystemState  
@@ -32,5 +32,4 @@ curl -X POST -H "Content-Type: application/json" -d '{"heartbeatEnable":0}' http
 curl -X POST -H "Content-Type: application/json" -d '{"heartbeatPeriod":1.2}' http://192.168.0.192/heartbeatEnable  
 
 Future plans:  
-Add ADC support  
 Add PWM support  
